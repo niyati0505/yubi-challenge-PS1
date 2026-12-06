@@ -3,7 +3,7 @@
 - **Candidate Name**: Niyati Seth
 - **Institution & Roll Identifier**: VIT-AP 23BCB7071
 - **GitHub Repository**: https://github.com/niyati0505/yubi-challenge-PS1
-- **Target Commit Hash**: [Target Commit Hash]
+- **Target Commit Hash**: 1de939a
 
 ## 1. Problem Definition
 Indian fixed-income platforms require a deterministic, audit-grade bond pricing engine capable of handling complex term sheets, eight ISDA/ICMA day-count conventions, business-day calendars, yield-curve analytics, primary/secondary price elasticity of demand, and high-throughput portfolio batching without floating-point drift.
