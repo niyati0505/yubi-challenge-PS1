@@ -1,0 +1,20 @@
+[project]
+name = "yubi-bond-engine"
+version = "1.0.0"
+description = "Deterministic high-precision bond pricing and elasticity engine"
+requires-python = ">=3.12,<3.13"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true
+mypy_path = "src"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests", "benchmarks"]

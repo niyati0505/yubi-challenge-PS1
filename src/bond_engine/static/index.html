@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yubi High-Precision Bond Pricing Engine</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #131c31;
+      --border: #25324c;
+      --text: #e6edf7;
+      --muted: #93a4c3;
+      --accent: #3b82f6;
+      --accent-2: #10b981;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0e172a;
+    }
+    header h1 { margin: 0; font-size: 1.2rem; font-weight: 600; }
+    header span { color: var(--muted); font-size: 0.85rem; }
+    main {
+      max-width: 1280px;
+      margin: 22px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .card h2 {
+      margin: 0 0 14px 0;
+      font-size: 1rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .form-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+    .form-row label { font-size: 0.78rem; color: var(--muted); }
+    input, select, textarea {
+      background: #0b1220;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 0.88rem;
+      width: 100%;
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 9px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 8px;
+    }
+    button:hover { opacity: 0.92; }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 760px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+    .metric {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .metric .label { font-size: 0.74rem; color: var(--muted); }
+    .metric .val { font-size: 1.08rem; font-weight: 600; margin-top: 2px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      width: auto;
+      margin-top: 0;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 14px;
+    }
+    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: right; }
+    th:first-child, td:first-child, th:nth-child(2), td:nth-child(2),
+    th:nth-child(3), td:nth-child(3), th:nth-child(4), td:nth-child(4) { text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .table-wrap { max-height: 360px; overflow-y: auto; }
+    .err { color: #f87171; font-size: 0.85rem; margin-top: 8px; }
+    svg { width: 100%; height: 240px; background: #0b1220; border-radius: 8px; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Yubi High-Precision Bond Pricing Engine</h1>
+    <span>Decimal Reference + NumPy Vectorized Batch + Elasticity</span>
+  </header>
+  <main>
+    <section class="card">
+      <h2>Term Sheet &amp; Market Inputs</h2>
+      <div class="form-row"><label>ISIN</label><input id="isin" value="IN0020230085" /></div>
+      <div class="form-grid">
+        <div class="form-row"><label>Face Value</label><input id="face" type="number" value="100" /></div>
+        <div class="form-row"><label>Coupon Rate (dec)</label><input id="coupon" type="number" step="0.0001" value="0.0718" /></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row"><label>Issue Date</label><input id="issue" type="date" value="2023-08-14" /></div>
+        <div class="form-row"><label>Maturity Date</label><input id="maturity" type="date" value="2028-08-14" /></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Frequency</label>
+          <select id="freq">
+            <option value="semi" selected>Semi-Annual</option>
+            <option value="annual">Annual</option>
+            <option value="quarterly">Quarterly</option>
+            <option value="monthly">Monthly</option>
+            <option value="at_maturity">At Maturity</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Day Count</label>
+          <select id="dc">
+            <option value="30/360_US">30/360 US</option>
+            <option value="ACT/365F" selected>ACT/365F</option>
+            <option value="ACT/ACT_ICMA">ACT/ACT ICMA</option>
+            <option value="ACT/ACT_ISDA">ACT/ACT ISDA</option>
+            <option value="ACT/360">ACT/360</option>
+            <option value="30E/360">30E/360</option>
+            <option value="30E/360_ISDA">30E/360 ISDA</option>
+            <option value="ACT/365L">ACT/365L</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row"><label>Settlement Date</label><input id="settle" type="date" value="2025-04-16" /></div>
+        <div class="form-row"><label>YTM (dec)</label><input id="ytm" type="number" step="0.0001" value="0.0705" /></div>
+      </div>
+      <button onclick="runAll()">Price &amp; Analyze Bond</button>
+      <div id="errBox" class="err"></div>
+    </section>
+
+    <section class="card">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="showTab('pricing', this)">Pricing &amp; Risk</button>
+        <button class="tab-btn" onclick="showTab('schedule', this)">Cash-Flow Schedule</button>
+        <button class="tab-btn" onclick="showTab('elasticity', this)">Demand &amp; Elasticity</button>
+      </div>
+
+      <div id="tab-pricing">
+        <div class="metrics">
+          <div class="metric"><div class="label">Clean Price</div><div class="val" id="m-clean">-</div></div>
+          <div class="metric"><div class="label">Dirty Price</div><div class="val" id="m-dirty">-</div></div>
+          <div class="metric"><div class="label">Accrued Interest</div><div class="val" id="m-accrued">-</div></div>
+          <div class="metric"><div class="label">Round-Trip YTM</div><div class="val" id="m-ytm">-</div></div>
+          <div class="metric"><div class="label">Macaulay Dur</div><div class="val" id="m-mac">-</div></div>
+          <div class="metric"><div class="label">Modified Dur</div><div class="val" id="m-mod">-</div></div>
+          <div class="metric"><div class="label">Convexity</div><div class="val" id="m-conv">-</div></div>
+          <div class="metric"><div class="label">DV01</div><div class="val" id="m-dv01">-</div></div>
+        </div>
+      </div>
+
+      <div id="tab-schedule" style="display:none;">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Start</th><th>End</th><th>Pay Date</th>
+                <th>YF</th><th>Coupon</th><th>Principal</th><th>Outstanding</th>
+              </tr>
+            </thead>
+            <tbody id="sched-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-elasticity" style="display:none;">
+        <div class="form-row">
+          <label>Demand Observations (price,quantity per line)</label>
+          <textarea id="demand-input" rows="4">96.0,1150000
+97.5,1085000
+99.0,1030000
+100.0,1000000
+101.5,952000
+103.0,910000
+104.5,870000</textarea>
+        </div>
+        <button onclick="runElasticity()" style="margin-bottom:12px;">Estimate Elasticity</button>
+        <div class="metrics">
+          <div class="metric"><div class="label">Status / Regime</div><div class="val" id="e-status">-</div></div>
+          <div class="metric"><div class="label">Elasticity (95% CI)</div><div class="val" id="e-eps">-</div></div>
+          <div class="metric"><div class="label">Rev-Max Price (|e|=1)</div><div class="val" id="e-pmax">-</div></div>
+          <div class="metric"><div class="label">R-Squared</div><div class="val" id="e-r2">-</div></div>
+        </div>
+        <svg id="demand-chart" viewBox="0 0 600 220"></svg>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function showTab(name, btn) {
+      ['pricing', 'schedule', 'elasticity'].forEach(t => {
+        document.getElementById('tab-' + t).style.display = (t === name) ? 'block' : 'none';
+      });
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function getTermSheet() {
+      return {
+        isin: document.getElementById('isin').value,
+        face_value: document.getElementById('face').value,
+        issue_date: document.getElementById('issue').value,
+        maturity_date: document.getElementById('maturity').value,
+        coupon_type: Number(document.getElementById('coupon').value) === 0 ? 'zero' : 'fixed',
+        coupon_rate: document.getElementById('coupon').value,
+        frequency: document.getElementById('freq').value,
+        day_count: document.getElementById('dc').value,
+        holiday_calendar: 'INDIA_RBI_NSE',
+      };
+    }
+
+    async function runAll() {
+      document.getElementById('errBox').textContent = '';
+      const ts = getTermSheet();
+      const settle = document.getElementById('settle').value;
+      const ytm = document.getElementById('ytm').value;
+      try {
+        const [pRes, sRes] = await Promise.all([
+          fetch('/price', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({term_sheet: ts, ytm: ytm, settlement_date: settle}),
+          }),
+          fetch('/schedule', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(ts),
+          }),
+        ]);
+        const p = await pRes.json();
+        if (!pRes.ok) throw new Error(p.detail || 'Pricing error');
+        const yRes = await fetch('/yield', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({term_sheet: ts, price: p.clean_price, is_clean: true, settlement_date: settle}),
+        });
+        const y = await yRes.json();
+
+        document.getElementById('m-clean').textContent = p.clean_price.toFixed(6);
+        document.getElementById('m-dirty').textContent = p.dirty_price.toFixed(6);
+        document.getElementById('m-accrued').textContent = p.accrued_interest.toFixed(6);
+        document.getElementById('m-ytm').textContent = (y.ytm * 100).toFixed(4) + '%';
+        document.getElementById('m-mac').textContent = p.macaulay_duration.toFixed(4);
+        document.getElementById('m-mod').textContent = p.modified_duration.toFixed(4);
+        document.getElementById('m-conv').textContent = p.convexity.toFixed(4);
+        document.getElementById('m-dv01').textContent = p.dv01.toFixed(6);
+
+        const s = await sRes.json();
+        const tbody = document.getElementById('sched-body');
+        tbody.innerHTML = s.periods.map(r => `
+          <tr>
+            <td>${r.period_index}</td><td>${r.accrual_start}</td><td>${r.accrual_end}</td>
+            <td>${r.payment_date}</td><td>${r.year_fraction.toFixed(5)}</td>
+            <td>${r.coupon_amount.toFixed(4)}</td><td>${r.principal_amount.toFixed(2)}</td>
+            <td>${r.outstanding_notional.toFixed(2)}</td>
+          </tr>`).join('');
+      } catch (err) {
+        document.getElementById('errBox').textContent = err.message;
+      }
+    }
+
+    async function runElasticity() {
+      const lines = document.getElementById('demand-input').value.trim().split('\n');
+      const obs = lines.map(l => {
+        const [v, q] = l.split(',').map(Number);
+        return {value: v, quantity: q};
+      });
+      const res = await fetch('/elasticity', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({observations: obs, space: 'price'}),
+      });
+      const d = await res.json();
+      document.getElementById('e-status').textContent = `${d.status} (${d.regime})`;
+      document.getElementById('e-eps').textContent = d.elasticity !== null
+        ? `${d.elasticity.toFixed(3)} [${d.ci_low.toFixed(2)}, ${d.ci_high.toFixed(2)}]`
+        : (d.reasons || []).join('; ');
+      document.getElementById('e-pmax').textContent = d.revenue_maximizing_price
+        ? d.revenue_maximizing_price.toFixed(2)
+        : '-';
+      document.getElementById('e-r2').textContent = d.r_squared !== null ? d.r_squared.toFixed(4) : '-';
+
+      const svg = document.getElementById('demand-chart');
+      const pts = d.price_points || [];
+      if (pts.length > 1) {
+        const minP = Math.min(...pts.map(x => x.price));
+        const maxP = Math.max(...pts.map(x => x.price));
+        const minQ = Math.min(...pts.map(x => x.quantity));
+        const maxQ = Math.max(...pts.map(x => x.quantity));
+        const sx = p => 50 + ((p - minP) / Math.max(maxP - minP, 1e-6)) * 520;
+        const sy = q => 190 - ((q - minQ) / Math.max(maxQ - minQ, 1e-6)) * 160;
+        const poly = pts.map(x => `${sx(x.price)},${sy(x.quantity)}`).join(' ');
+        const dots = pts.map(x => `<circle cx="${sx(x.price)}" cy="${sy(x.quantity)}" r="4" fill="#10b981"/>`).join('');
+        svg.innerHTML = `<polyline fill="none" stroke="#3b82f6" stroke-width="2" points="${poly}"/>${dots}`;
+      }
+    }
+
+    runAll();
+    runElasticity();
+  </script>
+</body>
+</html>
