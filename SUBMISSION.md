@@ -1,8 +1,8 @@
 # Problem 1: High-Precision Bond Pricing Engine
 
-- **Candidate Name**: [Candidate Name]
-- **Institution & Roll Identifier**: [Institution Name — Roll ID]
-- **GitHub Repository**: [GitHub Repository Link]
+- **Candidate Name**: Niyati Seth
+- **Institution & Roll Identifier**: VIT-AP 23BCB7071
+- **GitHub Repository**: https://github.com/niyati0505/yubi-challenge-PS1
 - **Target Commit Hash**: [Target Commit Hash]
 
 ## 1. Problem Definition
